@@ -63,6 +63,8 @@
       font-size: 12px;
       line-height: 1.7;
       box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      margin-bottom: 12px;
+      margin-left: 12px;
     }
     .legend-item {
       display: flex;
@@ -111,14 +113,12 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW:
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz41bao2Euol2Ym_KPeBOrWfnFxqiS4V5nXXYC2g8yqFMVK6dCECF1ZuOdO-tOpWXGh/exec';
+    const SCRIPT_URL = 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL';
 
-    // Center on the Iraqi Strategic Pipeline corridor (Basra to Haditha)
     const map = L.map('map', {
       zoomControl: false
     }).setView([32.10, 44.85], 6);
 
-    // Top-right zoom control
     L.control.zoom({ position: 'topright' }).addTo(map);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -131,7 +131,6 @@
     const alertsLayer = L.layerGroup().addTo(map);
     let hasFittedBounds = false;
 
-    // 42-inch Strategic Pipeline Route (South to North: Basra -> Muthanna -> Najaf -> Haditha)
     const pipelineRoute = [
       { name: "PS-1 Rumaila (Basra)", coords: [30.1561, 47.4077], isStation: true, km: "KM 0" },
       { name: "Dhi Qar Desert Corridor", coords: [30.7200, 46.2500], isStation: false, km: "KM 130" },
@@ -141,14 +140,12 @@
       { name: "PS-4 / K-3 Haditha Terminal (Anbar)", coords: [34.0830, 42.3450], isStation: true, km: "KM 675" }
     ];
 
-    // Draw connected blue pipeline route
     const routeLine = L.polyline(pipelineRoute.map(p => p.coords), {
       color: '#2563eb',
       weight: 4,
       opacity: 0.9
     }).addTo(pipelineLayer);
 
-    // Draw main pumping station markers (PS-1 to PS-4)
     pipelineRoute.filter(p => p.isStation).forEach(st => {
       L.circleMarker(st.coords, {
         radius: 7,
@@ -164,8 +161,12 @@
       ).addTo(stationsLayer);
     });
 
+    function normalizeStatus(status) {
+      return String(status || '').toUpperCase().trim().replace(/\s+/g, '_');
+    }
+
     function getAlertStyle(status) {
-      const s = String(status || '').toUpperCase().trim();
+      const s = normalizeStatus(status);
       if (s === 'DRILL_DETECTED') {
         return {
           color: '#991b1b',
@@ -197,7 +198,7 @@
       const syncEl = document.getElementById('lastSync');
       const countEl = document.getElementById('alertCount');
 
-      if (!SCRIPT_URL || SCRIPT_URL === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL') {
+      if (!SCRIPT_URL || SCRIPT_URL === 'https://script.google.com/macros/s/AKfycbz41bao2Euol2Ym_KPeBOrWfnFxqiS4V5nXXYC2g8yqFMVK6dCECF1ZuOdO-tOpWXGh/exec') {
         syncEl.textContent = 'Set SCRIPT_URL';
         return;
       }
@@ -205,32 +206,39 @@
       try {
         const res = await fetch(`${SCRIPT_URL}?action=get_alerts&t=${Date.now()}`);
         const data = await res.json();
-        const alerts = Array.isArray(data) ? data : (data.alerts || []);
+        const alerts = Array.isArray(data) ? data : (data.alerts || data.rows || []);
 
         alertsLayer.clearLayers();
         let activeCount = 0;
 
         alerts.forEach(item => {
-          const lat = parseFloat(item.lat || item.latitude);
-          const lng = parseFloat(item.lng || item.longitude);
-          const status = String(item.status || 'NORMAL').toUpperCase().trim();
+          const lat = parseFloat(item.Exact_Lat ?? item.lat ?? item.latitude);
+          const lng = parseFloat(item.Exact_Lng ?? item.lng ?? item.longitude);
+          const status = normalizeStatus(item.Status ?? item.status ?? 'NORMAL');
 
-          if (isNaN(lat) || isNaN(lng) || status === 'RESOLVED') return;
+          if (isNaN(lat) || isNaN(lng) || status === 'SOLVED' || status === 'RESOLVED') return;
 
           if (status === 'DRILL_DETECTED' || status === 'PRESSURE_DROP') {
             activeCount++;
+            const style = getAlertStyle(status);
+            const marker = L.circleMarker([lat, lng], style).addTo(alertsLayer);
+
+            const nodesText = (item.Node_A && item.Node_B)
+              ? `${item.Node_A} → ${item.Node_B}`
+              : (item.Node_B || item.Node_A || item.node_id || 'Unknown');
+            const kmText = (item.Calculated_KM !== undefined && item.Calculated_KM !== '')
+              ? `${item.Calculated_KM} KM`
+              : '-';
+            const timeText = item.Timestamp || item.timestamp || item.time || 'N/A';
+
+            marker.bindPopup(
+              `<b>Nodes:</b> ${nodesText}<br>` +
+              `<b>Status:</b> ${status}<br>` +
+              `<b>Calculated Distance:</b> ${kmText}<br>` +
+              `<b>Coords:</b> ${lat.toFixed(5)}, ${lng.toFixed(5)}<br>` +
+              `<b>Time:</b> ${timeText}`
+            );
           }
-
-          const style = getAlertStyle(status);
-          const marker = L.circleMarker([lat, lng], style).addTo(alertsLayer);
-
-          marker.bindPopup(
-            `<b>Node:</b> ${item.node_id || item.node || 'Unknown'}<br>` +
-            `<b>Status:</b> ${status}<br>` +
-            `<b>Coords:</b> ${lat.toFixed(5)}, ${lng.toFixed(5)}<br>` +
-            `<b>Time:</b> ${item.timestamp || item.time || 'N/A'}<br>` +
-            `<b>Details:</b> ${item.details || item.note || '-'}`
-          );
         });
 
         countEl.textContent = `Active Alerts: ${activeCount}`;
@@ -247,10 +255,10 @@
       }
     }
 
-    // Legend box (bottom-left)
     const legend = L.control({ position: 'bottomleft' });
     legend.onAdd = function () {
-      const div = L.DomUtil.create('div', 'legend');),div.style.margin = '0 0 12px 12px';
+      const div = L.DomUtil.create('div', 'legend');
+      div.style.margin = '0 0 12px 12px';
       div.innerHTML =
         `<div class="legend-item"><span class="line-sample"></span> 42" Strategic Pipeline</div>` +
         `<div class="legend-item"><span class="dot" style="background:#3b82f6;border:1px solid #1e3a8a;"></span> Pump Station (PS-1 to PS-4)</div>` +
