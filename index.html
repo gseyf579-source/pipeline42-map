@@ -3,165 +3,126 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pipeline 42 — Live Monitoring Map</title>
-
-  <link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    crossorigin=""
-  />
-
+  <title>Low-Cost Pipeline Leak Detection — 42" Strategic Pipeline</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
-
-    html, body, #map {
+    header {
+      background: #1e293b;
+      padding: 10px 16px;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      z-index: 1000;
+    }
+    header h1 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    header .sub {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      background: #0f172a;
+      border: 1px solid #334155;
+    }
+    .badge.ok { color: #4ade80; border-color: #166534; }
+    .badge.alert { color: #f87171; border-color: #991b1b; }
+    #map {
+      flex: 1;
       width: 100%;
-      height: 100%;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
-
-    .top-bar {
-      position: fixed;
-      top: 12px;
-      left: 12px;
-      z-index: 1000;
-      background: rgba(17, 24, 39, 0.92);
-      color: #f9fafb;
-      padding: 10px 14px;
-      border-radius: 10px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
-      font-size: 13px;
-      line-height: 1.4;
-      max-width: calc(100vw - 80px);
-    }
-
-    .top-bar strong {
-      font-size: 14px;
-      display: block;
-      margin-bottom: 2px;
-    }
-
-    .status-meta {
-      color: #d1d5db;
-      font-size: 12px;
-    }
-
-    .refresh-btn {
-      margin-top: 8px;
-      background: #2563eb;
-      color: #ffffff;
-      border: none;
-      border-radius: 6px;
-      padding: 5px 10px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-
-    .refresh-btn:hover {
-      background: #1d4ed8;
-    }
-
     .legend {
-      position: fixed;
-      bottom: 24px;
-      left: 12px;
-      z-index: 1000;
-      background: rgba(255, 255, 255, 0.95);
-      color: #111827;
+      background: rgba(15, 23, 42, 0.92);
+      color: #f8fafc;
       padding: 10px 12px;
-      border-radius: 10px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      border-radius: 8px;
+      border: 1px solid #334155;
       font-size: 12px;
-      line-height: 1.65;
+      line-height: 1.7;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
     }
-
     .legend-item {
       display: flex;
       align-items: center;
       gap: 8px;
     }
-
-    .line-swatch {
-      width: 16px;
-      height: 4px;
-      border-radius: 2px;
-      background: #2563eb;
-      display: inline-block;
-    }
-
     .dot {
-      width: 12px;
-      height: 12px;
+      width: 11px;
+      height: 11px;
       border-radius: 50%;
       display: inline-block;
-      border: 2px solid #111827;
+      flex-shrink: 0;
     }
-
-    .dot-drill {
-      background: #dc2626;
-      border-color: #991b1b;
+    .line-sample {
+      width: 18px;
+      height: 4px;
+      background: #2563eb;
+      display: inline-block;
+      border-radius: 2px;
+      flex-shrink: 0;
     }
-
-    .dot-pressure {
-      background: #f59e0b;
-      border-color: #b45309;
+    .leaflet-popup-content-wrapper {
+      background: #1e293b;
+      color: #f8fafc;
+      border-radius: 8px;
     }
-
-    .dot-station {
-      background: #0f766e;
-      border-color: #115e59;
+    .leaflet-popup-tip {
+      background: #1e293b;
     }
   </style>
 </head>
 <body>
-  <div class="top-bar">
-    <strong>Pipeline 42 Security Map</strong>
-    <div id="sync-status" class="status-meta">Waiting for first sync...</div>
-    <button id="btn-refresh" class="refresh-btn" type="button">Refresh Now</button>
-  </div>
-
-  <div class="legend">
-    <div class="legend-item">
-      <span class="line-swatch"></span>
-      <span><strong>Pipeline 42</strong> (Route Line)</span>
+  <header>
+    <div>
+      <h1>42" Iraqi Strategic Pipeline — IIoT Telemetry &amp; Leak Monitor</h1>
+      <div class="sub">Basra (PS-1) → Muthanna (PS-2) → Najaf (PS-3) → Haditha (PS-4 / K-3)</div>
     </div>
-    <div class="legend-item">
-      <span class="dot dot-drill"></span>
-      <span><strong>DRILL_DETECTED</strong> (Piezo Vibration)</span>
+    <div class="status-bar">
+      <span id="alertCount" class="badge ok">Active Alerts: 0</span>
+      <span id="lastSync" class="badge">Syncing...</span>
     </div>
-    <div class="legend-item">
-      <span class="dot dot-pressure"></span>
-      <span><strong>PRESSURE_DROP</strong> (Valve / Pump Line)</span>
-    </div>
-    <div class="legend-item">
-      <span class="dot dot-station"></span>
-      <span><strong>Station</strong> (KM Marker)</span>
-    </div>
-  </div>
+  </header>
 
   <div id="map"></div>
 
-  <script
-    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    crossorigin=""
-  ></script>
-
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    // Replace with your deployed Google Apps Script Web App /exec URL
-    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbz41bao2Euol2Ym_KPeBOrWfnFxqiS4V5nXXYC2g8yqFMVK6dCECF1ZuOdO-tOpWXGh/exec';
+    // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW:
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz41bao2Euol2Ym_KPeBOrWfnFxqiS4V5nXXYC2g8yqFMVK6dCECF1ZuOdO-tOpWXGh/exec';
 
-    // Only these statuses render on the map; setting Status to RESOLVED hides the marker
-    const ACTIVE_STATUSES = ['DRILL_DETECTED', 'PRESSURE_DROP', 'TEST_ALERT'];
+    // Center on the Iraqi Strategic Pipeline corridor (Basra to Haditha)
+    const map = L.map('map', {
+      zoomControl: false
+    }).setView([32.10, 44.85], 6);
 
-    const map = L.map('map', { zoomControl: false }).setView([33.65, 44.72], 9);
+    // Top-right zoom control
     L.control.zoom({ position: 'topright' }).addTo(map);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
+      maxZoom: 18,
       attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
 
@@ -170,199 +131,137 @@
     const alertsLayer = L.layerGroup().addTo(map);
     let hasFittedBounds = false;
 
+    // 42-inch Strategic Pipeline Route (South to North: Basra -> Muthanna -> Najaf -> Haditha)
+    const pipelineRoute = [
+      { name: "PS-1 Rumaila (Basra)", coords: [30.1561, 47.4077], isStation: true, km: "KM 0" },
+      { name: "Dhi Qar Desert Corridor", coords: [30.7200, 46.2500], isStation: false, km: "KM 130" },
+      { name: "PS-2 Samawah Sector (Muthanna)", coords: [31.1850, 45.1420], isStation: true, km: "KM 255" },
+      { name: "PS-3 Najaf Sector (Najaf)", coords: [31.8950, 44.1850], isStation: true, km: "KM 385" },
+      { name: "Karbala / Anbar Desert Corridor", coords: [32.9500, 43.2500], isStation: false, km: "KM 535" },
+      { name: "PS-4 / K-3 Haditha Terminal (Anbar)", coords: [34.0830, 42.3450], isStation: true, km: "KM 675" }
+    ];
+
+    // Draw connected blue pipeline route
+    const routeLine = L.polyline(pipelineRoute.map(p => p.coords), {
+      color: '#2563eb',
+      weight: 4,
+      opacity: 0.9
+    }).addTo(pipelineLayer);
+
+    // Draw main pumping station markers (PS-1 to PS-4)
+    pipelineRoute.filter(p => p.isStation).forEach(st => {
+      L.circleMarker(st.coords, {
+        radius: 7,
+        color: '#1e3a8a',
+        fillColor: '#3b82f6',
+        fillOpacity: 1,
+        weight: 2
+      }).bindPopup(
+        `<b>${st.name}</b><br>` +
+        `Position: ${st.km}<br>` +
+        `Coords: ${st.coords[0].toFixed(4)}, ${st.coords[1].toFixed(4)}<br>` +
+        `Role: Main Pumping &amp; High-Speed Pressure Station`
+      ).addTo(stationsLayer);
+    });
+
     function getAlertStyle(status) {
       const s = String(status || '').toUpperCase().trim();
       if (s === 'DRILL_DETECTED') {
         return {
           color: '#991b1b',
           fillColor: '#dc2626',
-          fillOpacity: 0.8,
+          fillOpacity: 0.85,
           radius: 10,
-          weight: 2,
-          label: 'Drilling / Vibration Alert'
+          weight: 2
         };
       }
       if (s === 'PRESSURE_DROP') {
         return {
-          color: '#b45309',
+          color: '#92400e',
           fillColor: '#f59e0b',
           fillOpacity: 0.85,
           radius: 10,
-          weight: 2,
-          label: 'Pressure Drop Alert'
+          weight: 2
         };
       }
       return {
-        color: '#1d4ed8',
-        fillColor: '#2563eb',
-        fillOpacity: 0.75,
+        color: '#166534',
+        fillColor: '#22c55e',
+        fillOpacity: 0.85,
         radius: 8,
-        weight: 2,
-        label: s || 'Active Alert'
+        weight: 2
       };
     }
 
-    async function loadStationsAndLine() {
-      if (!WEB_APP_URL || WEB_APP_URL === 'YOUR_APPS_SCRIPT_EXEC_URL') return [];
-      const res = await fetch(`${WEB_APP_URL}?action=stations&_t=${Date.now()}`, { cache: 'no-store' });
-      const data = await res.json();
-      if (!data.ok || !Array.isArray(data.stations)) return [];
+    async function fetchAlerts() {
+      const syncEl = document.getElementById('lastSync');
+      const countEl = document.getElementById('alertCount');
 
-      pipelineLayer.clearLayers();
-      stationsLayer.clearLayers();
-
-      const validStations = data.stations
-        .map((st, idx) => ({
-          id: st.id,
-          km: Number(st.km),
-          lat: Number(st.lat),
-          lng: Number(st.lng),
-          order: idx
-        }))
-        .filter((st) =>
-          Number.isFinite(st.lat) &&
-          Number.isFinite(st.lng) &&
-          !(st.lat === 0 && st.lng === 0)
-        )
-        .sort((a, b) => {
-          if (Number.isFinite(a.km) && Number.isFinite(b.km) && a.km !== b.km) {
-            return a.km - b.km;
-          }
-          return a.order - b.order;
-        });
-
-      const coords = [];
-
-      // Draw blue pipeline route line first so station dots sit cleanly on top
-      if (validStations.length >= 2) {
-        const lineCoords = validStations.map((st) => [st.lat, st.lng]);
-        const line = L.polyline(lineCoords, {
-          color: '#2563eb',
-          weight: 4,
-          opacity: 0.9
-        });
-        line.bindPopup('<strong>Pipeline 42</strong><br/>KM_000 to KM_100 route');
-        line.addTo(pipelineLayer);
+      if (!SCRIPT_URL || SCRIPT_URL === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL') {
+        syncEl.textContent = 'Set SCRIPT_URL';
+        return;
       }
 
-      validStations.forEach((st) => {
-        coords.push([st.lat, st.lng]);
-
-        const pin = L.circleMarker([st.lat, st.lng], {
-          radius: 6,
-          color: '#115e59',
-          fillColor: '#0f766e',
-          fillOpacity: 0.9,
-          weight: 2
-        });
-
-        pin.bindPopup(`
-          <div style="font-size:13px;line-height:1.4;">
-            <strong>Station: ${st.id || '-'}</strong><br/>
-            <strong>KM Mark:</strong> ${Number.isFinite(st.km) ? st.km : '-'}<br/>
-            <strong>Coords:</strong> ${st.lat.toFixed(6)}, ${st.lng.toFixed(6)}
-          </div>
-        `);
-
-        pin.addTo(stationsLayer);
-      });
-
-      return coords;
-    }
-
-    async function loadActiveAlerts() {
-      if (!WEB_APP_URL || WEB_APP_URL === 'YOUR_APPS_SCRIPT_EXEC_URL') {
-        document.getElementById('sync-status').textContent =
-          'Set WEB_APP_URL in index.html to connect';
-        return [];
-      }
-
-      const res = await fetch(`${WEB_APP_URL}?action=active_alerts&_t=${Date.now()}`, { cache: 'no-store' });
-      const data = await res.json();
-      if (!data.ok || !Array.isArray(data.alerts)) {
-        throw new Error(data.error || 'Invalid alerts response');
-      }
-
-      alertsLayer.clearLayers();
-      const coords = [];
-      let activeCount = 0;
-
-      data.alerts.forEach((alert) => {
-        const status = String(alert.status || '').toUpperCase().trim();
-        if (!ACTIVE_STATUSES.includes(status)) return;
-
-        const lat = Number(alert.lat);
-        const lng = Number(alert.lng);
-        if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return;
-
-        activeCount += 1;
-        coords.push([lat, lng]);
-
-        const style = getAlertStyle(status);
-
-        const marker = L.circleMarker([lat, lng], {
-          radius: style.radius,
-          color: style.color,
-          fillColor: style.fillColor,
-          fillOpacity: style.fillOpacity,
-          weight: style.weight
-        });
-
-        const accuracyCircle = L.circle([lat, lng], {
-          radius: 100,
-          color: style.fillColor,
-          fillColor: style.fillColor,
-          fillOpacity: 0.14,
-          weight: 1.5,
-          dashArray: '4 4'
-        });
-
-        const popupHtml = `
-          <div style="font-size:13px;line-height:1.45;">
-            <strong style="color:${style.fillColor};">${status}</strong><br/>
-            <span>${style.label}</span><br/>
-            <strong>Row in Alerts_Log:</strong> ${alert.row ?? '-'}<br/>
-            <strong>KM:</strong> ${alert.calculatedKm ?? '-'} (±100m)<br/>
-            <strong>Nodes:</strong> ${alert.nodeA || '-'} ↔ ${alert.nodeB || '-'}<br/>
-            <strong>Coords:</strong> ${lat.toFixed(6)}, ${lng.toFixed(6)}<br/>
-            <strong>Time:</strong> ${alert.timestamp || '-'}
-          </div>
-        `;
-
-        marker.bindPopup(popupHtml);
-        marker.addTo(alertsLayer);
-        accuracyCircle.addTo(alertsLayer);
-      });
-
-      const nowStr = new Date().toLocaleTimeString();
-      document.getElementById('sync-status').textContent =
-        `Active alerts: ${activeCount} • Updated ${nowStr}`;
-
-      return coords;
-    }
-
-    async function refreshMap() {
       try {
-        const [stationCoords, alertCoords] = await Promise.all([
-          loadStationsAndLine(),
-          loadActiveAlerts()
-        ]);
+        const res = await fetch(`${SCRIPT_URL}?action=get_alerts&t=${Date.now()}`);
+        const data = await res.json();
+        const alerts = Array.isArray(data) ? data : (data.alerts || []);
 
-        const allCoords = [...stationCoords, ...alertCoords];
-        if (!hasFittedBounds && allCoords.length > 0) {
-          map.fitBounds(allCoords, { padding: [40, 40], maxZoom: 13 });
+        alertsLayer.clearLayers();
+        let activeCount = 0;
+
+        alerts.forEach(item => {
+          const lat = parseFloat(item.lat || item.latitude);
+          const lng = parseFloat(item.lng || item.longitude);
+          const status = String(item.status || 'NORMAL').toUpperCase().trim();
+
+          if (isNaN(lat) || isNaN(lng) || status === 'RESOLVED') return;
+
+          if (status === 'DRILL_DETECTED' || status === 'PRESSURE_DROP') {
+            activeCount++;
+          }
+
+          const style = getAlertStyle(status);
+          const marker = L.circleMarker([lat, lng], style).addTo(alertsLayer);
+
+          marker.bindPopup(
+            `<b>Node:</b> ${item.node_id || item.node || 'Unknown'}<br>` +
+            `<b>Status:</b> ${status}<br>` +
+            `<b>Coords:</b> ${lat.toFixed(5)}, ${lng.toFixed(5)}<br>` +
+            `<b>Time:</b> ${item.timestamp || item.time || 'N/A'}<br>` +
+            `<b>Details:</b> ${item.details || item.note || '-'}`
+          );
+        });
+
+        countEl.textContent = `Active Alerts: ${activeCount}`;
+        countEl.className = activeCount > 0 ? 'badge alert' : 'badge ok';
+        syncEl.textContent = `Updated: ${new Date().toLocaleTimeString()}`;
+
+        if (!hasFittedBounds) {
+          map.fitBounds(routeLine.getBounds(), { padding: [40, 40] });
           hasFittedBounds = true;
         }
       } catch (err) {
-        document.getElementById('sync-status').textContent =
-          `Sync error: ${err.message}`;
+        syncEl.textContent = 'Sync Error';
+        console.error('Alert fetch failed:', err);
       }
     }
 
-    document.getElementById('btn-refresh').addEventListener('click', refreshMap);
+    // Legend box (bottom-left)
+    const legend = L.control({ position: 'bottomleft' });
+    legend.onAdd = function () {
+      const div = L.DomUtil.create('div', 'legend');
+      div.innerHTML =
+        `<div class="legend-item"><span class="line-sample"></span> 42" Strategic Pipeline</div>` +
+        `<div class="legend-item"><span class="dot" style="background:#3b82f6;border:1px solid #1e3a8a;"></span> Pump Station (PS-1 to PS-4)</div>` +
+        `<div class="legend-item"><span class="dot" style="background:#dc2626;"></span> Drill / Vibration Alert</div>` +
+        `<div class="legend-item"><span class="dot" style="background:#f59e0b;"></span> Pressure Drop Alert</div>`;
+      return div;
+    };
+    legend.addTo(map);
 
-    refreshMap();
-    setInterval(refreshMap, 15000);
+    fetchAlerts();
+    setInterval(fetchAlerts, 10000);
   </script>
 </body>
 </html>
