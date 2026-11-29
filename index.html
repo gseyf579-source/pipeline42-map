@@ -250,7 +250,7 @@
     // Legend box (bottom-left)
     const legend = L.control({ position: 'bottomleft' });
     legend.onAdd = function () {
-      const div = L.DomUtil.create('div', 'legend');
+      const div = L.DomUtil.create('div', 'legend');),div.style.margin = '0 0 12px 12px';
       div.innerHTML =
         `<div class="legend-item"><span class="line-sample"></span> 42" Strategic Pipeline</div>` +
         `<div class="legend-item"><span class="dot" style="background:#3b82f6;border:1px solid #1e3a8a;"></span> Pump Station (PS-1 to PS-4)</div>` +
